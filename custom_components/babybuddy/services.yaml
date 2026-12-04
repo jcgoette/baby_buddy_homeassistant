@@ -109,6 +109,10 @@ add_diaper_change:
             - Brown
             - Green
             - Yellow
+            - Gray
+            - Orange
+            - Red
+            - White
     amount:
       name: Diaper change amount
       description: Diaper change amount
@@ -585,6 +589,13 @@ add_tummy_time:
       name: Tummy Time milestone
       description: Tummy Time milestone
       example: Lorem ipsum dolor sit amet, consectetur adipiscing elit. Curabitur et blandit elit. Duis in varius eros. Morbi eleifend, nulla a.
+      selector:
+        text:
+          multiline: true
+    notes:
+      name: Tummy Time notes
+      description: Tummy Time notes (requires Baby Buddy 2.11.0 or later)
+      example: Lorem ipsum dolor sit amet
       selector:
         text:
           multiline: true

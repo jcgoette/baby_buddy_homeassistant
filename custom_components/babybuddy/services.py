@@ -78,6 +78,7 @@ from .const import (
     FEEDING_TYPES,
     LOGGER,
     MEDICATION_DOSAGE_UNITS,
+    SENSOR_TYPES,
 )
 from .coordinator import BabyBuddyConfigEntry, BabyBuddyCoordinator
 from .errors import ValidationError
@@ -422,7 +423,16 @@ async def async_delete_last_entry(call: ServiceCall) -> None:
             translation_placeholders={"entity_id": entity_id},
         )
 
-    await coordinator.client.async_delete(parts[2], entity.attributes.get(ATTR_ID))
+    # Map the sensor key to its API endpoint (e.g. "feedings-time" -> "feedings").
+    endpoint = next(
+        (
+            description.api_endpoint
+            for description in SENSOR_TYPES
+            if description.key == parts[2]
+        ),
+        parts[2],
+    )
+    await coordinator.client.async_delete(endpoint, entity.attributes.get(ATTR_ID))
     await coordinator.async_request_refresh()
 
 
@@ -525,6 +535,9 @@ async def async_add_tummy_time(call: ServiceCall) -> None:
 
     if call.data.get(ATTR_MILESTONE):
         data[ATTR_MILESTONE] = call.data.get(ATTR_MILESTONE)
+    if call.data.get(ATTR_NOTES):
+        # Supported by Baby Buddy 2.11.0 and later.
+        data[ATTR_NOTES] = call.data.get(ATTR_NOTES)
 
     await coordinator.client.async_post(ATTR_TUMMY_TIMES, data)
     await coordinator.async_request_refresh()
@@ -711,6 +724,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             {
                 **COMMON_FIELDS_TIMER,
                 vol.Optional(ATTR_MILESTONE): cv.string,
+                vol.Optional(ATTR_NOTES): cv.string,
             }
         ),
     )

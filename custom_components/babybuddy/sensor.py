@@ -46,7 +46,7 @@ def update_items(
                 new_entities.append(tracked[child[ATTR_ID]])
             for description in SENSOR_TYPES:
                 if (
-                    coordinator.data[1][child[ATTR_ID]].get(description.key)
+                    coordinator.data[1][child[ATTR_ID]].get(description.api_endpoint)
                     and f"{child[ATTR_ID]}_{description.key}" not in tracked
                 ):
                     tracked[f"{child[ATTR_ID]}_{description.key}"] = (
