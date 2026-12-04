@@ -43,6 +43,7 @@ ATTR_DOSAGE_UNIT: Final[str] = "dosage_unit"
 ATTR_DURATION: Final[str] = "duration"
 ATTR_END: Final[str] = "end"
 ATTR_FEEDINGS: Final[str] = "feedings"
+ATTR_FEEDINGS_TIME: Final[str] = "feedings-time"
 ATTR_FIRST_NAME: Final[str] = "first_name"
 ATTR_HEAD_CIRCUMFERENCE_DASH: Final[str] = "head-circumference"
 ATTR_HEAD_CIRCUMFERENCE_UNDERSCORE: Final[str] = "head_circumference"
@@ -59,6 +60,7 @@ ATTR_NOTE: Final[str] = "note"
 ATTR_NOTES: Final[str] = "notes"
 ATTR_PICTURE: Final[str] = "picture"
 ATTR_PUMPING: Final[str] = "pumping"
+ATTR_PUMPING_TIME: Final[str] = "pumping-time"
 ATTR_RESULTS: Final[str] = "results"
 ATTR_SLEEP: Final[str] = "sleep"
 ATTR_SLUG: Final[str] = "slug"
@@ -103,7 +105,17 @@ ATTR_ACTION_DELETE_LAST_ENTRY: Final[str] = "delete_last_entry"
 
 DEFAULT_DIAPER_TYPE: Final = ATTR_WET
 DIAPER_COLOR: Final[str] = "diaper_color"
-DIAPER_COLORS: Final = ["Black", "Brown", "Green", "Yellow"]
+DIAPER_COLORS: Final = [
+    "Black",
+    "Brown",
+    "Green",
+    "Yellow",
+    # Added in Baby Buddy 2.11.0
+    "Gray",
+    "Orange",
+    "Red",
+    "White",
+]
 DIAPER_TYPE: Final[str] = "change_type"
 DIAPER_TYPES: Final = ["Wet", "Solid", "Wet and Solid"]
 FEEDING_METHODS: Final = [
@@ -128,6 +140,14 @@ class BabyBuddyEntityDescription(SensorEntityDescription, SwitchEntityDescriptio
     """Describe Baby Buddy sensor entity."""
 
     state_key: Callable[[dict], int] | str = ""
+    # API endpoint to read from; defaults to ``key``. Lets several sensors
+    # (e.g. last feeding amount and last feeding time) share one endpoint.
+    endpoint: str = ""
+
+    @property
+    def api_endpoint(self) -> str:
+        """Return the Baby Buddy API endpoint backing this sensor."""
+        return self.endpoint or self.key
 
 
 SENSOR_TYPES: tuple[BabyBuddyEntityDescription, ...] = (
@@ -148,6 +168,13 @@ SENSOR_TYPES: tuple[BabyBuddyEntityDescription, ...] = (
         key=ATTR_FEEDINGS,
         state_class=SensorStateClass.MEASUREMENT,
         state_key=ATTR_AMOUNT,
+    ),
+    BabyBuddyEntityDescription(
+        device_class=SensorDeviceClass.TIMESTAMP,
+        endpoint=ATTR_FEEDINGS,
+        icon=ATTR_ICON_BABY_BOTTLE,
+        key=ATTR_FEEDINGS_TIME,
+        state_key=ATTR_END,
     ),
     BabyBuddyEntityDescription(
         icon=ATTR_ICON_HEAD,
@@ -178,6 +205,13 @@ SENSOR_TYPES: tuple[BabyBuddyEntityDescription, ...] = (
         key=ATTR_PUMPING,
         state_class=SensorStateClass.MEASUREMENT,
         state_key=ATTR_AMOUNT,
+    ),
+    BabyBuddyEntityDescription(
+        device_class=SensorDeviceClass.TIMESTAMP,
+        endpoint=ATTR_PUMPING,
+        icon=ATTR_ICON_MOTHER_NURSE,
+        key=ATTR_PUMPING_TIME,
+        state_key=ATTR_END,
     ),
     BabyBuddyEntityDescription(
         icon=ATTR_ICON_SLEEP,

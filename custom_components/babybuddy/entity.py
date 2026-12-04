@@ -16,6 +16,7 @@ from homeassistant.const import (
     CONF_PATH,
     CONF_PORT,
 )
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.typing import StateType
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -60,11 +61,11 @@ class BabyBuddySensor(CoordinatorEntity, SensorEntity):
         """Initialize the sensor."""
         super().__init__(coordinator)
         self.child = child
-        self._attr_device_info = {
-            "configuration_url": f"{coordinator.entry.data[CONF_HOST]}:{coordinator.entry.data[CONF_PORT]}{coordinator.entry.data[CONF_PATH]}/children/{child[ATTR_SLUG]}/dashboard/",
-            "identifiers": {(DOMAIN, child[ATTR_ID])},
-            "name": f"{child[ATTR_FIRST_NAME]} {child[ATTR_LAST_NAME]}",
-        }
+        self._attr_device_info = DeviceInfo(
+            configuration_url=f"{coordinator.entry.data[CONF_HOST]}:{coordinator.entry.data[CONF_PORT]}{coordinator.entry.data[CONF_PATH]}/children/{child[ATTR_SLUG]}/dashboard/",
+            identifiers={(DOMAIN, child[ATTR_ID])},
+            name=f"{child[ATTR_FIRST_NAME]} {child[ATTR_LAST_NAME]}",
+        )
 
 
 class BabyBuddyChildSensor(BabyBuddySensor):
@@ -117,25 +118,33 @@ class BabyBuddyChildDataSensor(BabyBuddySensor):
     @property
     def name(self) -> str:
         """Return the name of the babybuddy sensor."""
-        sensor_type = self.entity_description.key
-        if sensor_type[-1] == "s":
-            sensor_type = sensor_type[:-1]
+        endpoint = self.entity_description.api_endpoint
+        sensor_type = endpoint.removesuffix("s")
+        if (key := self.entity_description.key) != endpoint:
+            # A secondary sensor on a shared endpoint, e.g. "feedings-time"
+            # becomes "last feeding time".
+            sensor_type = f"{sensor_type} {key.removeprefix(f'{endpoint}-')}"
         return f"{self.child[ATTR_FIRST_NAME]} {self.child[ATTR_LAST_NAME]} last {sensor_type}"
+
+    def _endpoint_data(self) -> dict[str, Any]:
+        """Return the latest entry of this sensor's endpoint for the child."""
+        return (
+            self.coordinator.data[1]
+            .get(self.child[ATTR_ID], {})
+            .get(self.entity_description.api_endpoint, {})
+        )
 
     @property
     def native_value(self) -> StateType:
         """Return entity state."""
-        if self.child[ATTR_ID] not in self.coordinator.data[1]:
-            return None
-        data: dict[str, str] = self.coordinator.data[1][self.child[ATTR_ID]][
-            self.entity_description.key
-        ]
+        data: dict[str, Any] = self._endpoint_data()
         if not data:
             return None
         if callable(self.entity_description.state_key):
             return self.entity_description.state_key(data)
         if self.entity_description.device_class == SensorDeviceClass.TIMESTAMP:
-            return dt_util.parse_datetime(data[self.entity_description.state_key])
+            value = data.get(self.entity_description.state_key)
+            return dt_util.parse_datetime(value) if value else None
 
         return data[self.entity_description.state_key]
 
@@ -144,17 +153,12 @@ class BabyBuddyChildDataSensor(BabyBuddySensor):
         """Return entity specific state attributes."""
         attrs: dict[str, Any] = {}
         if self.child[ATTR_ID] in self.coordinator.data[1]:
-            attrs = self.coordinator.data[1][self.child[ATTR_ID]][
-                self.entity_description.key
-            ]
+            # Copy: the endpoint data may be shared with other sensors.
+            attrs = dict(self._endpoint_data())
             if self.entity_description.key == ATTR_CHANGES:
                 wet_and_solid: tuple[bool, bool] = (
-                    self.coordinator.data[1][self.child[ATTR_ID]][
-                        self.entity_description.key
-                    ].get(ATTR_WET, False),
-                    self.coordinator.data[1][self.child[ATTR_ID]][
-                        self.entity_description.key
-                    ].get(ATTR_SOLID, False),
+                    attrs.get(ATTR_WET, False),
+                    attrs.get(ATTR_SOLID, False),
                 )
                 if wet_and_solid == (True, False):
                     attrs[ATTR_DESCRIPTIVE] = DIAPER_TYPES[0]
@@ -179,6 +183,8 @@ class BabyBuddyChildDataSensor(BabyBuddySensor):
     @property
     def native_unit_of_measurement(self) -> str | None:
         """Return entity unit of measurement."""
+        if self.entity_description.device_class == SensorDeviceClass.TIMESTAMP:
+            return None
         return self.coordinator.entry.options.get(
             self.entity_description.key,
             self.entity_description.native_unit_of_measurement,
@@ -205,10 +211,10 @@ class BabyBuddyChildTimerSwitch(CoordinatorEntity, SwitchEntity):
             f"{self.coordinator.entry.data[CONF_API_KEY]}-{child[ATTR_ID]}-{ATTR_TIMER}"
         )
         self._attr_icon = ATTR_ICON_TIMER_SAND
-        self._attr_device_info = {
-            "identifiers": {(DOMAIN, child[ATTR_ID])},
-            "name": f"{child[ATTR_FIRST_NAME]} {child[ATTR_LAST_NAME]}",
-        }
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, child[ATTR_ID])},
+            name=f"{child[ATTR_FIRST_NAME]} {child[ATTR_LAST_NAME]}",
+        )
 
     @property
     def is_on(self) -> bool:

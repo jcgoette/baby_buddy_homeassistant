@@ -50,6 +50,8 @@ This integration provides the following entities.
 
 - A sensor for each **last** data entry, including `diaper_change`, `feeding`, `medication`, `notes`, `sleep`, `temperature`, `tummy_time`, `temperature`, and `weight`.
 
+- The `feeding` and `pumping` sensors report the **amount** of the last entry. Breastfeeding is often logged without an amount, which leaves these sensors `unknown`. Use the companion `last feeding time` and `last pumping time` sensors instead: they are `timestamp` sensors whose state is the **end** time of the last entry (the `start` time is available as an attribute). They show as "x minutes ago" on dashboards and work in automations, so you don't need a template sensor for this.
+
 - The `medication` sensor requires Baby Buddy v2.9.0 or later; on older servers it is simply not created. If a `next_dose_interval` is set on the last entry, the sensor exposes computed `next_dose_time` and `next_dose_ready` attributes.
 
 ### Switches
@@ -93,7 +95,7 @@ This service adds a diaper change entry for your child.
 | entity_id              |    no    | entity_id for the child sensor                                             |
 | type                   |   yes    | Specify type of diaper. This can be `Wet`, `Solid`, or `Wet and Solid`.    |
 | time                   |   yes    | Specify diaper change time (must be in the past, else now() will be used)  |
-| color                  |   yes    | Specify diaper color. This can be `Black`, `Brown` , `Green`, or `Yellow`. |
+| color                  |   yes    | Specify diaper color. This can be `Black`, `Brown` , `Green`, or `Yellow`; `Gray`, `Orange`, `Red`, and `White` require Baby Buddy v2.11.0 or later. |
 | amount                 |   yes    | Add number of diapers                                                      |
 | notes                  |   yes    | Add notes text to entry                                                    |
 | tags                   |   yes    | Add tag(s) to entry                                                        |
@@ -215,6 +217,7 @@ This service adds a tummy time entry for your child. Tummy time start/end/child 
 | start                  |   yes    | Specify start time (must be in the past, else now() will be used). This can be ignored if timer is used. |
 | end                    |   yes    | Specify end time (must be in the past, else now() will be used). This can be ignored if timer is used.   |
 | milestone              |   yes    | Add milestone text to entry                                                                              |
+| notes                  |   yes    | Add notes text to entry (requires Baby Buddy v2.11.0 or later)                                           |
 | tags                   |   yes    | Add tag(s) to entry                                                                                      |
 
 ### SERVICE ADD_WEIGHT
