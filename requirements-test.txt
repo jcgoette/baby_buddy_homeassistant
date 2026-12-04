@@ -3,4 +3,6 @@
 colorlog
 pytest
 pytest-cov
-pytest-homeassistant-custom-component
+# Floor keeps pip from backtracking to ancient, unpinned releases when a
+# new HA ships before the matching test plugin (broke CI on 2026.12.0).
+pytest-homeassistant-custom-component>=0.13.375
