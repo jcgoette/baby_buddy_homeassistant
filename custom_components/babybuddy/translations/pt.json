@@ -39,5 +39,19 @@
         }
       }
     }
+  },
+  "exceptions": {
+    "entry_not_loaded": {
+      "message": "A integração Baby Buddy não está carregada."
+    },
+    "child_required": {
+      "message": "A chamada ao serviço tem de incluir um campo child ou ter como destino uma entidade Baby Buddy."
+    },
+    "child_not_found": {
+      "message": "Não foi possível encontrar uma criança Baby Buddy para a entidade {entity_id}. O campo child tem de ser uma entidade de sensor de criança ou de interruptor de temporizador do Baby Buddy."
+    },
+    "invalid_delete_target": {
+      "message": "A entidade {entity_id} não é um sensor de dados Baby Buddy com uma entrada a eliminar."
+    }
   }
 }
